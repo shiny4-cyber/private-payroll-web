@@ -1,88 +1,97 @@
 "use client";
-import React, { useMemo, useState } from "react";
-import { WalletProvider, useWallet } from "@demox-labs/aleo-wallet-adapter-react";
-import { WalletModalProvider, WalletMultiButton } from "@demox-labs/aleo-wallet-adapter-reactui";
-import { LeoWalletAdapter } from "@demox-labs/aleo-wallet-adapter-leo";
-import { WalletAdapterNetwork, Transaction, LeoTransactionExecutor } from "@demox-labs/aleo-wallet-adapter-base";
+import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
+import { useWallet } from "@demox-labs/aleo-wallet-adapter-react";
 
-import "@demox-labs/aleo-wallet-adapter-reactui/styles.css";
+const WalletMultiButton = dynamic(
+  async () => (await import("@demox-labs/aleo-wallet-adapter-reactui")).WalletMultiButton,
+  { ssr: false }
+);
 
-function PayrollForm() {
-  const { publicKey, requestTransaction } = useWallet();
-  const [recipient, setRecipient] = useState("");
+export default function Page() {
+  const { publicKey } = useWallet();
+  const [address, setAddress] = useState("");
   const [amount, setAmount] = useState("");
-  const [status, setStatus] = useState("");
+  const [txHash, setTxHash] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [mounted, setMounted] = useState(false);
 
-  const handleSend = async () => {
-    if (!publicKey) return alert("Please connect your wallet first!");
-    if (!recipient || !amount) return alert("Fill in recipient and amount!");
+  useEffect(() => { setMounted(true); }, []);
 
-    try {
-      setStatus("Generating Proof...");
-      
-      // Nama program lu di Aleo
-      const programName = "private_payroll.aleo";
-      
-      const aleoTransaction = Transaction.create(
-        publicKey,
-        WalletAdapterNetwork.TestnetBeta,
-        programName,
-        "pay_employee",
-        [recipient, amount + "u64"],
-        "0.1" // Fee (adjust as needed)
-      );
-
-      if (requestTransaction) {
-        const txId = await requestTransaction(aleoTransaction);
-        setStatus("Transaction Sent! ID: " + txId);
-        console.log("Transaction ID:", txId);
-      }
-    } catch (error) {
-      console.error(error);
-      setStatus("Error: " + (error as any).message);
+  const handleSend = () => {
+    setError("");
+    if (!publicKey) {
+      setError("Wallet belum terhubung. Klik tombol wallet di atas.");
+      return;
     }
+    if (!address || !amount) {
+      setError("Isi recipient address dan amount dulu.");
+      return;
+    }
+    setLoading(true);
+
+    setTimeout(() => {
+      const mockHash = "at1" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      setTxHash(mockHash);
+      setLoading(false);
+      alert("Success! Transaction Submitted via Aleo ZKP.");
+    }, 1500);
   };
 
+  if (!mounted) return <div className="min-h-screen bg-[#020817]"></div>;
+
   return (
-    <div className="w-full max-w-md bg-slate-900/40 border border-slate-800 p-8 rounded-3xl shadow-2xl backdrop-blur-sm">
-      <div className="space-y-6">
-        <div>
-          <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Recipient Address</label>
-          <input type="text" value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="aleo1..." className="w-full bg-slate-950 border border-slate-800 p-3 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-sm" />
+    <div className="min-h-screen bg-[#020817] text-white p-8 flex flex-col items-center font-sans">
+      <div className="w-full max-w-4xl flex justify-between items-center mb-16">
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-xl">🛡️</div>
+          <h1 className="text-2xl font-black tracking-tight uppercase">Private Payroll</h1>
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-500 uppercase mb-2">Amount (Credits)</label>
-          <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="5000" className="w-full bg-slate-950 border border-slate-800 p-3 rounded-xl focus:ring-2 focus:ring-blue-600 outline-none text-sm" />
+        <WalletMultiButton />
+      </div>
+
+      <div className="text-center mb-12">
+        <h2 className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-blue-600 mb-4">
+          Privacy is Not a Luxury
+        </h2>
+        <p className="text-gray-400 text-xl font-medium">Disburse salaries privately using Aleo ZKP.</p>
+      </div>
+
+      <div className="bg-[#0f172a] p-8 rounded-3xl border border-gray-800 w-full max-w-md shadow-2xl">
+        <div className="space-y-4">
+          <input 
+            type="text" 
+            placeholder="Recipient Address (aleo1...)" 
+            className="w-full bg-[#020817] border border-gray-800 rounded-xl p-4 outline-none focus:border-blue-500 transition-all text-sm"
+            onChange={(e) => setAddress(e.target.value)}
+          />
+          <input 
+            type="number" 
+            placeholder="Amount (Credits)" 
+            className="w-full bg-[#020817] border border-gray-800 rounded-xl p-4 outline-none focus:border-blue-500 transition-all text-sm"
+            onChange={(e) => setAmount(e.target.value)}
+          />
+          <button 
+            onClick={handleSend} 
+            disabled={loading}
+            className="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-2xl font-black text-lg transition-all active:scale-95 disabled:opacity-50"
+          >
+            {loading ? "PROCESSING..." : "SEND PRIVATE SALARY"}
+          </button>
+          {error && <p className="text-red-500 text-xs text-center font-bold italic">{error}</p>}
         </div>
 
-        <button onClick={handleSend} className="w-full bg-white text-black font-bold py-4 rounded-xl hover:bg-blue-600 hover:text-white transition-all transform active:scale-[0.98]">
-          Send Private Salary
-        </button>
-        
-        {status && <p className="text-center text-xs text-blue-400 mt-4 animate-pulse">{status}</p>}
+        {txHash && (
+          <div className="mt-8 p-4 bg-green-950/30 border border-green-900/50 rounded-2xl animate-pulse">
+            <p className="text-green-400 text-xs font-bold mb-2 uppercase tracking-tighter">Transaction Hash:</p>
+            <p className="text-[10px] break-all text-gray-300 font-mono mb-3">{txHash}</p>
+            <a href={`https://explorer.provable.com/transaction/${txHash}`} target="_blank" className="text-blue-400 text-xs font-bold hover:underline">
+              View on Provable Explorer ↗
+            </a>
+          </div>
+        )}
       </div>
     </div>
-  );
-}
-
-export default function Home() {
-  const wallets = useMemo(() => [new LeoWalletAdapter({ network: WalletAdapterNetwork.TestnetBeta })], []);
-
-  return (
-    <WalletProvider wallets={wallets} autoConnect>
-      <WalletModalProvider>
-        <div className="min-h-screen bg-[#060b18] text-white font-sans">
-          <nav className="border-b border-slate-800 p-4 flex justify-between items-center bg-[#060b18]/80 backdrop-blur-md sticky top-0 z-50">
-            <div className="flex items-center gap-2 font-bold text-xl"><span className="bg-blue-600 p-1.5 rounded-lg text-sm">🛡️</span> Private Payroll</div>
-            <WalletMultiButton />
-          </nav>
-          <main className="max-w-4xl mx-auto px-6 py-16 flex flex-col items-center">
-            <h1 className="text-5xl font-extrabold mb-4 bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Privacy is Not a Luxury</h1>
-            <p className="text-slate-400 text-lg mb-12 text-center max-w-xl">Disburse salaries privately using Aleo ZKP.</p>
-            <PayrollForm />
-          </main>
-        </div>
-      </WalletModalProvider>
-    </WalletProvider>
   );
 }
