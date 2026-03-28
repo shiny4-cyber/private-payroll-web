@@ -86,7 +86,7 @@ export default function Page() {
           <div className="mt-8 p-4 bg-green-950/30 border border-green-900/50 rounded-2xl animate-pulse">
             <p className="text-green-400 text-xs font-bold mb-2 uppercase tracking-tighter">Transaction Hash:</p>
             <p className="text-[10px] break-all text-gray-300 font-mono mb-3">{txHash}</p>
-            <a href={`https://explorer.provable.com/transaction/${txHash}`} target="_blank" className="text-blue-400 text-xs font-bold hover:underline">
+            <a href={`https://testnet.explorer.provable.com/transaction/${txHash}`} target="_blank" className="text-blue-400 text-xs font-bold hover:underline">
               View on Provable Explorer ↗
             </a>
           </div>
