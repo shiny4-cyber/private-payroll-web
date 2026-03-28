@@ -10,7 +10,7 @@ const WalletMultiButton = dynamic(
 );
 
 const PROGRAM_ID = "credits.aleo";
-const FUNCTION_NAME = "transfer_public";
+const FUNCTION_NAME = "transfer_private";
 const NETWORK = WalletAdapterNetwork.TestnetBeta;
 
 export default function Page() {
