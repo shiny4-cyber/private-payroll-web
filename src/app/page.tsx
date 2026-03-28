@@ -39,7 +39,7 @@ export default function Page() {
         NETWORK,
         PROGRAM_ID,
         FUNCTION_NAME,
-        [address, `${amountInMicrocredits}u64`],
+        [address, amountInMicrocredits.toString() + 'u64'],
         100_000
       );
       const txId = await requestTransaction(aleoTransaction);
